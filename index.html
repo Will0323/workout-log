@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="筋トレ記録">
+<meta name="theme-color" content="#f3f4f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12141a" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<title>トレーニング記録</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Condensed:wght@500;700&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;-webkit-tap-highlight-color:transparent}
+:root{padding-top:env(safe-area-inset-top,0px)}
+[hidden]{display:none!important}
+button{touch-action:manipulation}
+/* Layout: one narrow column — week switcher, 4-menu weekly checklist, exercise checklist with expandable notes */
+:root{
+  --bg:#f3f4f7; --surface:#ffffff; --line:#dfe2ea; --fg:#1a1d26; --muted:#6a7183;
+  --accent:#2f5bd3; --accent-soft:#e4ebfb; --done:#1f8a5b; --done-soft:#e1f3ea;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --f-num:"Barlow Condensed","Zen Kaku Gothic New",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12141a; --surface:#1b1e27; --line:#2b303c; --fg:#e8eaf0; --muted:#9097a8;
+  --accent:#7d9ef5; --accent-soft:#232c44; --done:#4cc18c; --done-soft:#1c3228; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12141a; --surface:#1b1e27; --line:#2b303c; --fg:#e8eaf0; --muted:#9097a8;
+  --accent:#7d9ef5; --accent-soft:#232c44; --done:#4cc18c; --done-soft:#1c3228; color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.6}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 120px;display:flex;flex-direction:column;gap:18px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:700}
+.date{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.weeknav{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.navbtn{font:inherit;width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;font-size:18px;line-height:1}
+.navbtn:disabled{opacity:.35;cursor:default}
+.wk{text-align:center;display:flex;flex-direction:column}
+.wk strong{font-size:15px}
+.wk span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.menus{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.menu{font:inherit;text-align:left;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;min-width:0}
+.menu[aria-selected="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.mbox{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;color:#fff}
+.mbox svg{width:14px;height:14px;opacity:0}
+.menu.full .mbox{background:var(--done);border-color:var(--done)}
+.menu.full .mbox svg{opacity:1}
+.mtxt{min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.mtxt b{font-size:14px}
+.mtxt span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.menu.full .mtxt span{color:var(--done)}
+.menu:focus-visible,.navbtn:focus-visible,.check:focus-visible,.more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dayhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dayhead h2{margin:0;font-size:17px}
+.count{font-family:var(--f-num);font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+.count.all{color:var(--done)}
+.note{margin:0;font-size:13px;color:var(--muted)}
+.rest-banner{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:14px}
+ul.list{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+li.ex{border-top:1px solid var(--line)}
+li.ex:first-child{border-top:0}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.check{flex:none;width:28px;height:28px;border-radius:8px;border:2px solid var(--line);background:transparent;cursor:pointer;display:grid;place-items:center;color:#fff;padding:0}
+.check svg{width:16px;height:16px;opacity:0}
+li.done .check{background:var(--done);border-color:var(--done)}
+li.done .check svg{opacity:1}
+.info{flex:1;min-width:0}
+.name{font-weight:700}
+li.done .name{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--done)}
+.sets{font-size:13px;color:var(--muted)}
+.setrow{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 12px 54px}
+.setbtn{font:inherit;font-family:var(--f-num);font-size:15px;font-weight:700;min-width:40px;height:34px;padding:0 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);color:var(--muted);cursor:pointer;font-variant-numeric:tabular-nums}
+.setbtn[aria-pressed="true"]{background:var(--done-soft);border-color:var(--done);color:var(--done)}
+.setbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.more{flex:none;font:inherit;font-size:12px;color:var(--accent);background:var(--accent-soft);border:0;border-radius:999px;padding:5px 10px;cursor:pointer}
+.detail{padding:0 14px 14px 54px;font-size:13.5px;display:flex;flex-direction:column;gap:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.detail ul{margin:0;padding-left:18px}
+.lbl{font-size:11px;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.timer{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.timer-in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.t-lbl{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.06em;line-height:1.2}
+.t-time{font-family:var(--f-num);font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1;min-width:0}
+.t-time.run{color:var(--accent)}
+.t-time.long{color:var(--done)}
+.t-left{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tbtn{font:inherit;font-weight:700;font-size:14px;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.tbtn.main{background:var(--accent);border-color:var(--accent);color:#fff;min-width:84px}
+.tbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.status{font-size:12px;color:var(--muted);text-align:center}
+@media (prefers-reduced-motion:no-preference){.check,.mbox,.menu,.setbtn{transition:background .15s,border-color .15s}}
+.backup{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.bbtn{font:inherit;font-size:12px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>トレーニング記録</h1>
+    <span class="date" id="weekScore"></span>
+  </header>
+
+  <div class="weeknav">
+    <button class="navbtn" id="prevWeek" aria-label="前の週">‹</button>
+    <div class="wk"><strong id="weekTitle"></strong><span id="weekRange"></span></div>
+    <button class="navbtn" id="nextWeek" aria-label="次の週">›</button>
+  </div>
+
+  <div class="menus" role="tablist" id="menus"></div>
+
+  <section>
+    <div class="dayhead">
+      <h2 id="dayTitle"></h2>
+      <span class="count" id="count"></span>
+    </div>
+    <p class="note" id="dayNote"></p>
+  </section>
+
+  <ul class="list" id="list"></ul>
+  <p class="status" id="status">記録はこのiPhoneに保存されます</p>
+  <div class="backup">
+    <button class="bbtn" id="exportBtn">バックアップを保存</button>
+    <label class="bbtn" for="importFile">バックアップから復元</label>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+  </div>
+</div>
+
+<div class="timer" role="region" aria-label="レストタイム">
+  <div class="timer-in">
+    <div class="t-left">
+      <span class="t-lbl">レストタイム</span>
+      <span class="t-time" id="tTime" aria-live="off">0:00</span>
+    </div>
+    <button class="tbtn" id="tReset">リセット</button>
+    <button class="tbtn main" id="tStart">スタート</button>
+  </div>
+</div>
+
+<script>
+const CHECK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+
+const PLAN={
+ mon:{w:1,short:"1",title:"上半身A",sub:"背中の広さ",ex:[
+  {id:"pullup",n:"懸垂（順手）",s:"3回×6セット・休憩90秒",m:["広背筋","大円筋","上腕二頭筋"],f:["肩をすくめず、胸をバーに近づける意識で引く","下ろすときは腕を伸ばしきる","反動を使わない。崩れたらそのセットは終わり"]},
+  {id:"negative",n:"ネガティブ懸垂",s:"3回・5秒かけて下りる",m:["広背筋","前腕"],f:["台を使ってバーの上まで上がる","5秒数えながら一定の速さで下りる","最後まで背中の力を抜かない"]},
+  {id:"row",n:"ワンハンドロウ 12kg",s:"3×10〜12（片側ずつ）",m:["広背筋","僧帽筋中部","菱形筋"],f:["ベンチに手と膝をつき、背中をまっすぐ","ダンベルを腰に向かって引く（肩に向かってではない）","上で肩甲骨を寄せて1秒止める"]},
+  {id:"incline",n:"インクライン・ダンベルプレス 12kg×2",s:"3×10〜12",m:["大胸筋上部","三角筋前部","上腕三頭筋"],f:["ベンチ角度は30〜45度","肩甲骨を寄せて胸を張ったまま押す","下ろすときは肘を開きすぎない（体と45度くらい）"]},
+  {id:"lateral1",n:"サイドレイズ 3kg",s:"3×15〜20",m:["三角筋中部（肩の丸み）"],f:["肘を軽く曲げ、肩の高さまで上げる","肩をすくめない。小指側を少し上に","反動を使わず、ゆっくり下ろす"]},
+  {id:"hammer",n:"ハンマーカール 10kg×2",s:"3×10〜12",m:["上腕筋","腕橈骨筋（前腕）","上腕二頭筋"],f:["手のひらを内側に向けたまま上げる","肘の位置を体の横から動かさない","体を揺らさない"]},
+  {id:"hang",n:"ぶら下がり",s:"30秒以上×2",m:["前腕（握力）","肩まわり"],f:["肩を軽く下げて、だらんと伸びきらない","呼吸を止めない"]}
+ ]},
+ tue:{w:2,short:"2",title:"下半身A＋腹",sub:"脚と体幹",ex:[
+  {id:"bulgarian",n:"ブルガリアンスクワット 12kg×2",s:"3×10〜12（片脚ずつ）",m:["大腿四頭筋","大臀筋","内転筋"],f:["後ろ足の甲をベンチに乗せる","前の膝がつま先の向きと同じ方向に曲がるように","上体を少し前に倒すとお尻に効く"]},
+  {id:"rdl",n:"ルーマニアンデッドリフト 12kg×2",s:"3×12",m:["ハムストリングス","大臀筋","脊柱起立筋"],f:["膝は軽く曲げたまま固定","お尻を後ろに引くようにして上体を倒す","背中を丸めない。ダンベルは太ももに沿わせる"]},
+  {id:"calf",n:"片脚カーフレイズ 10kg",s:"3×15",m:["ふくらはぎ（腓腹筋・ヒラメ筋）"],f:["段差のふちにつま先を乗せて、かかとを深く下ろす","一番上で1秒止める"]},
+  {id:"roller",n:"腹筋ローラー（膝つき）",s:"3×8〜10",m:["腹直筋","体幹全体"],f:["腰を反らせない。背中は少し丸める","いける所までで止めて戻る。無理に遠くまで行かない"]},
+  {id:"twist",n:"ハンギング・ツイスト",s:"3×10",m:["腹斜筋","腹直筋下部"],f:["懸垂バーにぶら下がり、膝を左右交互に斜め上へ","体を振り子のように揺らさない"]}
+ ]},
+ thu:{w:4,short:"3",title:"上半身B",sub:"肩・胸・腕",ex:[
+  {id:"handstand",n:"壁倒立の練習",s:"3×20〜30秒（最初にやる）",m:["三角筋","上腕三頭筋","体幹"],f:["倒立バーを握り、壁に向かって足を上げる","腕を伸ばしきり、肩で床を押す","お腹に力を入れて腰を反らせすぎない"]},
+  {id:"dips",n:"ディップス",s:"4×8〜12（3週目から10kgを足に挟んで3×8〜10）",m:["大胸筋下部","上腕三頭筋","三角筋前部"],f:["上体を少し前に倒すと胸、まっすぐだと腕に効く","肩が前に出ないよう、肘が90度くらいまで下ろす","肩に痛みが出たら浅くする"]},
+  {id:"chinup",n:"チンアップ（逆手）",s:"3回×5セット",m:["上腕二頭筋","広背筋"],f:["手幅は肩幅くらい","あごがバーを越えるまで引く","下ろすときもゆっくり"]},
+  {id:"pike",n:"パイクプッシュアップ",s:"3×8〜10",m:["三角筋前部","上腕三頭筋"],f:["足をベンチに乗せて体を「く」の字に","頭を両手の間の少し前に下ろす","肘は外に開きすぎない"]},
+  {id:"spress",n:"ダンベルショルダープレス 12kg×2",s:"3×10〜12",m:["三角筋前部・中部","上腕三頭筋"],f:["座ってやると腰が反りにくい","耳の横から真上に押す","腰を反らせて押さない"]},
+  {id:"lateral2",n:"サイドレイズ 3kg",s:"3×15〜20",m:["三角筋中部（肩の丸み）"],f:["肘を軽く曲げ、肩の高さまで上げる","肩をすくめない","ゆっくり下ろす"]},
+  {id:"rear",n:"リアレイズ 3kg",s:"3×15",m:["三角筋後部","僧帽筋中部"],f:["上体を床と平行近くまで倒す","肘を軽く曲げて、横に開くように上げる","首に力を入れない"]},
+  {id:"french",n:"フレンチプレス 10kg",s:"3×12",m:["上腕三頭筋（長頭）"],f:["ダンベル1個を両手で持ち、頭の後ろに下ろす","肘を前に向けたまま、開かない","肘に痛みが出たら重さを下げる"]}
+ ]},
+ sat:{w:6,short:"4",title:"下半身B＋腹",sub:"脚と体幹",ex:[
+  {id:"goblet",n:"ゴブレットスクワット 12kg",s:"3×15（3秒で下ろす）",m:["大腿四頭筋","大臀筋"],f:["ダンベルを胸の前で縦に持つ","かかとに体重を乗せ、太ももが床と平行まで下ろす","膝が内側に入らないように"]},
+  {id:"sl_rdl",n:"片脚ルーマニアンデッドリフト 12kg",s:"3×10（片脚ずつ）",m:["ハムストリングス","大臀筋","バランス"],f:["軸足の膝は軽く曲げる","上げた脚と上体が一直線になるように倒す","腰がねじれて開かないように"]},
+  {id:"thrust",n:"ヒップスラスト",s:"3×12（ベンチ＋12kg）",m:["大臀筋","ハムストリングス"],f:["肩甲骨の下あたりをベンチに乗せる","ダンベルを腰骨の上に乗せる","上でお尻を締めて1秒止める。腰を反らせない"]},
+  {id:"legraise",n:"ハンギングレッグレイズ",s:"3×10",m:["腹直筋下部","腸腰筋"],f:["膝を曲げてもOK。お腹を丸めて上げる","下ろすときに体を振らない"]},
+  {id:"lsit",n:"Lシット",s:"3×できるだけ",m:["腹直筋","腸腰筋","上腕三頭筋"],f:["ディップスバーで体を支え、脚を前に伸ばす","肩を下げて首を長く","最初は膝を曲げた形からでOK"]},
+  {id:"lateral3",n:"サイドレイズ 3kg",s:"3×15〜20",m:["三角筋中部（肩の丸み）"],f:["肘を軽く曲げ、肩の高さまで上げる","肩をすくめない","ゆっくり下ろす"]}
+ ]}
+};
+const ORDER=["mon","tue","thu","sat"];
+const SETS={pullup:6,negative:1,hang:2,dips:4,chinup:5}; // others: 3
+const setsOf=e=>SETS[e.id]||3;
+
+let logs={};            // weekKey -> {menuKey:[exercise ids]}
+let selected="mon";
+let openId=null;
+let store=null;
+const saving={};
+
+function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function mondayOf(d){const m=new Date(d.getFullYear(),d.getMonth(),d.getDate());m.setDate(m.getDate()-((m.getDay()+6)%7));return m;}
+const thisMonday=mondayOf(new Date());
+let offset=0; // 0 = this week, -1 = last week ...
+function weekStart(){const d=new Date(thisMonday);d.setDate(d.getDate()+offset*7);return d;}
+function wkey(){return ymd(weekStart());}
+function idsFor(menu){return ((logs[wkey()]||{})[menu])||[];}
+function doneSets(menu,e){const a=idsFor(menu); if(a.includes(e.id)) return setsOf(e); return a.filter(x=>x.startsWith(e.id+"#")).length;}
+function setOn(menu,e,i){const a=idsFor(menu); return a.includes(e.id)||a.includes(e.id+"#"+i);}
+function exDone(menu,e){return doneSets(menu,e)>=setsOf(e);}
+function exCount(menu){return PLAN[menu].ex.filter(e=>exDone(menu,e)).length;}
+function firstUnfinished(){return ORDER.find(k=>exCount(k)<PLAN[k].ex.length)||"mon";}
+
+function renderWeek(){
+  const s=weekStart(), e=new Date(s); e.setDate(s.getDate()+6);
+  document.getElementById("weekTitle").textContent=offset===0?"今週":offset===-1?"先週":`${-offset}週間前`;
+  document.getElementById("weekRange").textContent=`${s.getMonth()+1}/${s.getDate()}〜${e.getMonth()+1}/${e.getDate()}`;
+  document.getElementById("nextWeek").disabled=offset>=0;
+  const full=ORDER.filter(k=>exCount(k)>=PLAN[k].ex.length).length;
+  document.getElementById("weekScore").textContent=`メニュー ${full}/4 完了`;
+}
+function renderMenus(){
+  const box=document.getElementById("menus"); box.innerHTML="";
+  ORDER.forEach(k=>{
+    const p=PLAN[k], n=exCount(k), t=p.ex.length;
+    const b=document.createElement("button"); b.className="menu"+(n>=t?" full":""); b.id="menu-"+k;
+    b.setAttribute("role","tab"); b.setAttribute("aria-selected",String(k===selected));
+    b.innerHTML=`<span class="mbox">${CHECK}</span><span class="mtxt"><b>${p.title}</b><span>${n>=t?"完了":n+"/"+t+" 種目"}</span></span>`;
+    b.onclick=()=>{selected=k;openId=null;render();};
+    box.append(b);
+  });
+}
+function renderDay(){
+  const p=PLAN[selected]; const nDone=exCount(selected);
+  document.getElementById("dayTitle").textContent=`${p.title}（${p.sub}）`;
+  const c=document.getElementById("count");
+  c.textContent=`${nDone}/${p.ex.length}`; c.classList.toggle("all",nDone>=p.ex.length);
+  document.getElementById("dayNote").textContent="曜日は自由。1週間で4つのメニューを1回ずつ、間に1日休みを入れるのが目安です";
+
+  const list=document.getElementById("list"); list.innerHTML="";
+  p.ex.forEach(e=>{
+    const done=exDone(selected,e);
+    const li=document.createElement("li"); li.className="ex"+(done?" done":"");
+    const row=document.createElement("div"); row.className="row";
+    const cb=document.createElement("button"); cb.className="check"; cb.id="chk-"+selected+"-"+e.id;
+    cb.setAttribute("role","checkbox"); cb.setAttribute("aria-checked",String(done)); cb.setAttribute("aria-label",e.n+"（全セット）");
+    cb.innerHTML=CHECK; cb.onclick=()=>toggleAll(selected,e);
+    const info=document.createElement("div"); info.className="info";
+    info.innerHTML=`<div class="name"></div><div class="sets"></div>`;
+    info.children[0].textContent=e.n; info.children[1].textContent=e.s;
+    const more=document.createElement("button"); more.className="more"; more.id="more-"+selected+"-"+e.id;
+    const isOpen=openId===e.id;
+    more.textContent=isOpen?"閉じる":"効く部位・フォーム"; more.setAttribute("aria-expanded",String(isOpen));
+    more.onclick=()=>{openId=isOpen?null:e.id;renderDay();};
+    row.append(cb,info,more); li.append(row);
+    const sr=document.createElement("div"); sr.className="setrow";
+    for(let i=1;i<=setsOf(e);i++){
+      const sb=document.createElement("button"); sb.className="setbtn"; sb.id=`set-${selected}-${e.id}-${i}`;
+      const on=setOn(selected,e,i); sb.setAttribute("aria-pressed",String(on)); sb.setAttribute("aria-label",`${e.n} ${i}セット目`);
+      sb.textContent=on?"✓"+i:i; sb.onclick=()=>toggleSet(selected,e,i);
+      sr.append(sb);
+    }
+    li.append(sr);
+    if(isOpen){
+      const det=document.createElement("div"); det.className="detail";
+      det.innerHTML=`<div class="lbl">効く部位</div><div class="tags">${e.m.map(x=>`<span class="tag">${x}</span>`).join("")}</div><div class="lbl">フォームの注意点</div><ul>${e.f.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+      li.append(det);
+    }
+    list.append(li);
+  });
+}
+function render(){renderWeek();renderMenus();renderDay();}
+
+function writeMenu(menu,arr){
+  const k=wkey(); const wk={...(logs[k]||{})}; wk[menu]=arr; logs[k]=wk;
+  render(); if(store) store.save(k,wk);
+}
+function expanded(menu){ // old entries that mark a whole exercise -> per-set entries
+  const out=[]; idsFor(menu).forEach(x=>{
+    if(x.includes("#")){out.push(x);return;}
+    const e=PLAN[menu].ex.find(q=>q.id===x); if(e) for(let i=1;i<=setsOf(e);i++) out.push(x+"#"+i);
+  }); return out;
+}
+function toggleSet(menu,e,i){
+  const cur=new Set(expanded(menu)); const key=e.id+"#"+i;
+  const adding=!cur.has(key);
+  adding?cur.add(key):cur.delete(key); writeMenu(menu,[...cur]);
+  if(adding){tReset();tGo();}
+}
+function toggleAll(menu,e){
+  const done=exDone(menu,e);
+  const cur=expanded(menu).filter(x=>!x.startsWith(e.id+"#"));
+  if(!done) for(let i=1;i<=setsOf(e);i++) cur.push(e.id+"#"+i);
+  writeMenu(menu,cur);
+}
+
+// Rest stopwatch
+const T={start:0,acc:0,run:false,raf:0};
+const tEl=document.getElementById("tTime"), tBtn=document.getElementById("tStart");
+function tElapsed(){return T.acc+(T.run?performance.now()-T.start:0);}
+function tDraw(){
+  const sec=Math.floor(tElapsed()/1000);
+  tEl.textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
+  tEl.classList.toggle("run",T.run&&sec<90); tEl.classList.toggle("long",sec>=90);
+  if(T.run) T.raf=requestAnimationFrame(tDraw);
+}
+function tGo(){if(T.run)return;T.start=performance.now();T.run=true;tBtn.textContent="ストップ";tDraw();}
+function tStop(){if(!T.run)return;T.acc=tElapsed();T.run=false;cancelAnimationFrame(T.raf);tBtn.textContent="スタート";tDraw();}
+function tReset(){cancelAnimationFrame(T.raf);T.acc=0;T.run=false;tBtn.textContent="スタート";tDraw();}
+tBtn.onclick=()=>T.run?tStop():tGo();
+document.getElementById("tReset").onclick=tReset;
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&T.run){cancelAnimationFrame(T.raf);tDraw();}});
+
+document.getElementById("prevWeek").onclick=()=>{offset--;openId=null;render();};
+document.getElementById("nextWeek").onclick=()=>{if(offset<0){offset++;openId=null;render();}};
+
+// Local fallback
+function localStore(){
+  try{const raw=localStorage.getItem("workout-log-weekly"); if(raw) logs=JSON.parse(raw)||{};}catch(e){}
+  return {save(){try{localStorage.setItem("workout-log-weekly",JSON.stringify(logs));}catch(e){}}};
+}
+
+function init(){
+  store=localStore(); selected=firstUnfinished(); render();
+}
+document.getElementById("exportBtn").onclick=()=>{
+  const blob=new Blob([JSON.stringify({app:"workout-log",version:1,logs},null,1)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="workout-backup-"+ymd(new Date())+".json"; document.body.append(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+};
+document.getElementById("importFile").onchange=ev=>{
+  const f=ev.target.files[0]; if(!f) return;
+  const st=document.getElementById("status");
+  f.text().then(t=>{
+    const d=JSON.parse(t); if(!d||typeof d.logs!=="object") throw 0;
+    logs=d.logs; store.save(); selected=firstUnfinished(); render(); st.textContent="バックアップから復元しました";
+  }).catch(()=>{st.textContent="このファイルは読み込めませんでした";});
+  ev.target.value="";
+};
+init();
+</script>
+</body>
+</html>
