@@ -95,6 +95,7 @@ li.done .name{color:var(--muted);text-decoration:line-through;text-decoration-co
 .tbtn{font:inherit;font-weight:700;font-size:14px;height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
 .tbtn.main{background:var(--accent);border-color:var(--accent);color:#fff;min-width:84px}
 .tbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.care{display:flex;flex-direction:column;gap:8px}
 .status{font-size:12px;color:var(--muted);text-align:center}
 @media (prefers-reduced-motion:no-preference){.check,.mbox,.menu,.setbtn{transition:background .15s,border-color .15s}}
 .backup{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -126,6 +127,15 @@ li.done .name{color:var(--muted);text-decoration:line-through;text-decoration-co
   </section>
 
   <ul class="list" id="list"></ul>
+
+  <section class="care">
+    <div class="dayhead">
+      <h2>毎日のケア</h2>
+      <span class="count" id="careCount"></span>
+    </div>
+    <p class="note">姿勢（ストレートネック）対策。寝る前の2分でOK。毎日リセットされます</p>
+    <ul class="list" id="careList"></ul>
+  </section>
   <p class="status" id="status">記録はこのiPhoneに保存されます</p>
   <div class="backup">
     <button class="bbtn" id="exportBtn">バックアップを保存</button>
@@ -154,6 +164,7 @@ const PLAN={
   {id:"negative",n:"ネガティブ懸垂",s:"3回・5秒かけて下りる",m:["広背筋","前腕"],f:["台を使ってバーの上まで上がる","5秒数えながら一定の速さで下りる","最後まで背中の力を抜かない"]},
   {id:"row",n:"ワンハンドロウ 12kg",s:"3×10〜12（片側ずつ）",m:["広背筋","僧帽筋中部","菱形筋"],f:["ベンチに手と膝をつき、背中をまっすぐ","ダンベルを腰に向かって引く（肩に向かってではない）","上で肩甲骨を寄せて1秒止める"]},
   {id:"incline",n:"インクライン・ダンベルプレス 12kg×2",s:"3×10〜12",m:["大胸筋上部","三角筋前部","上腕三頭筋"],f:["ベンチ角度は30〜45度","肩甲骨を寄せて胸を張ったまま押す","下ろすときは肘を開きすぎない（体と45度くらい）"]},
+  {id:"incfly",n:"インクライン・ダンベルフライ 10kg×2",s:"3×12",m:["大胸筋上部（鎖骨の下の厚み）","三角筋前部"],f:["ベンチは30度くらい","肘を軽く曲げたまま固定し、大きく弧を描いて開く","胸がストレッチされる所まで下ろし、胸を寄せるように閉じる","重さより、胸の上に効いている感覚を優先"]},
   {id:"lateral1",n:"サイドレイズ 3kg",s:"3×15〜20",m:["三角筋中部（肩の丸み）"],f:["肘を軽く曲げ、肩の高さまで上げる","肩をすくめない。小指側を少し上に","反動を使わず、ゆっくり下ろす"]},
   {id:"hammer",n:"ハンマーカール 10kg×2",s:"3×10〜12",m:["上腕筋","腕橈骨筋（前腕）","上腕二頭筋"],f:["手のひらを内側に向けたまま上げる","肘の位置を体の横から動かさない","体を揺らさない"]},
   {id:"hang",n:"ぶら下がり",s:"30秒以上×2",m:["前腕（握力）","肩まわり"],f:["肩を軽く下げて、だらんと伸びきらない","呼吸を止めない"]}
@@ -171,6 +182,7 @@ const PLAN={
   {id:"chinup",n:"チンアップ（逆手）",s:"3回×5セット",m:["上腕二頭筋","広背筋"],f:["手幅は肩幅くらい","あごがバーを越えるまで引く","下ろすときもゆっくり"]},
   {id:"pike",n:"パイクプッシュアップ",s:"3×8〜10",m:["三角筋前部","上腕三頭筋"],f:["足をベンチに乗せて体を「く」の字に","頭を両手の間の少し前に下ろす","肘は外に開きすぎない"]},
   {id:"spress",n:"ダンベルショルダープレス 12kg×2",s:"3×10〜12",m:["三角筋前部・中部","上腕三頭筋"],f:["座ってやると腰が反りにくい","耳の横から真上に押す","腰を反らせて押さない"]},
+  {id:"shrug",n:"シュラッグ 12kg×2",s:"3×15",m:["僧帽筋上部（なで肩対策）"],f:["腕は伸ばしたまま、肩を耳に近づけるように真上にすくめる","一番上で1秒止める","肩を回さない。首を前に出さない"]},
   {id:"lateral2",n:"サイドレイズ 3kg",s:"3×15〜20",m:["三角筋中部（肩の丸み）"],f:["肘を軽く曲げ、肩の高さまで上げる","肩をすくめない","ゆっくり下ろす"]},
   {id:"rear",n:"リアレイズ 3kg",s:"3×15",m:["三角筋後部","僧帽筋中部"],f:["上体を床と平行近くまで倒す","肘を軽く曲げて、横に開くように上げる","首に力を入れない"]},
   {id:"french",n:"フレンチプレス 10kg",s:"3×12",m:["上腕三頭筋（長頭）"],f:["ダンベル1個を両手で持ち、頭の後ろに下ろす","肘を前に向けたまま、開かない","肘に痛みが出たら重さを下げる"]}
@@ -185,6 +197,10 @@ const PLAN={
  ]}
 };
 const ORDER=["mon","tue","thu","sat"];
+const CARE=[
+  {id:"chintuck",n:"あご引き（チンタック）",s:"5秒×10回",m:["首の深い筋肉","姿勢"],f:["壁に背中と後頭部をつけて立つ","あごを真後ろに引く（二重あごを作るイメージ）","下を向かない。目線はまっすぐ"]},
+  {id:"towel",n:"タオルで胸を反らすストレッチ",s:"1〜2分",m:["胸椎（背中の上）","胸の前側"],f:["バスタオルを丸めて肩甲骨の下に置き、仰向けになる","両腕をバンザイして力を抜く","腰が反って痛いならタオルを低くする"]}
+];
 const SETS={pullup:6,negative:1,hang:2,dips:4,chinup:5}; // others: 3
 const setsOf=e=>SETS[e.id]||3;
 
@@ -265,7 +281,41 @@ function renderDay(){
     list.append(li);
   });
 }
-function render(){renderWeek();renderMenus();renderDay();}
+function careDay(){return ymd(new Date());}
+function careDone(){return ((logs.care||{})[careDay()])||[];}
+function renderCare(){
+  const done=careDone();
+  const c=document.getElementById("careCount");
+  c.textContent=`${done.length}/${CARE.length}`; c.classList.toggle("all",done.length>=CARE.length);
+  const list=document.getElementById("careList"); list.innerHTML="";
+  CARE.forEach(e=>{
+    const on=done.includes(e.id);
+    const li=document.createElement("li"); li.className="ex"+(on?" done":"");
+    const row=document.createElement("div"); row.className="row";
+    const cb=document.createElement("button"); cb.className="check"; cb.id="care-"+e.id;
+    cb.setAttribute("role","checkbox"); cb.setAttribute("aria-checked",String(on)); cb.setAttribute("aria-label",e.n);
+    cb.innerHTML=CHECK; cb.onclick=()=>{
+      const cur=new Set(careDone()); cur.has(e.id)?cur.delete(e.id):cur.add(e.id);
+      const all={...(logs.care||{})}; all[careDay()]=[...cur]; logs.care=all;
+      render(); if(store) store.save();
+    };
+    const info=document.createElement("div"); info.className="info";
+    info.innerHTML=`<div class="name"></div><div class="sets"></div>`;
+    info.children[0].textContent=e.n; info.children[1].textContent=e.s;
+    const key="care:"+e.id, isOpen=openId===key;
+    const more=document.createElement("button"); more.className="more"; more.id="caremore-"+e.id;
+    more.textContent=isOpen?"閉じる":"効く部位・フォーム"; more.setAttribute("aria-expanded",String(isOpen));
+    more.onclick=()=>{openId=isOpen?null:key;render();};
+    row.append(cb,info,more); li.append(row);
+    if(isOpen){
+      const det=document.createElement("div"); det.className="detail";
+      det.innerHTML=`<div class="lbl">効く部位</div><div class="tags">${e.m.map(x=>`<span class="tag">${x}</span>`).join("")}</div><div class="lbl">フォームの注意点</div><ul>${e.f.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+      li.append(det);
+    }
+    list.append(li);
+  });
+}
+function render(){renderWeek();renderMenus();renderDay();renderCare();}
 
 function writeMenu(menu,arr){
   const k=wkey(); const wk={...(logs[k]||{})}; wk[menu]=arr; logs[k]=wk;
